@@ -43,6 +43,29 @@ describe('XRPL Charge', () => {
       expect(fromDrops(toDrops('0.000001'))).toBe('0.000001')
       expect(fromDrops(toDrops('1000'))).toBe('1000.000000')
     })
+
+    it('rejects precision finer than one drop instead of truncating', () => {
+      expect(() => toDrops('0.0000001')).toThrow(/INVALID_AMOUNT/)
+      expect(() => toDrops('1.1234567')).toThrow(/INVALID_AMOUNT/)
+      expect(() => toDrops('-1.0000009')).toThrow(/INVALID_AMOUNT/)
+    })
+
+    it('accepts zeros after the sixth decimal place', () => {
+      expect(toDrops('1.0000000')).toBe('1000000')
+      expect(toDrops('0.00000100')).toBe('1')
+      expect(toDrops('-0.0000010')).toBe('-1')
+    })
+
+    it('keeps accepting a missing whole or fractional part', () => {
+      expect(toDrops('1.')).toBe('1000000')
+      expect(toDrops('.5')).toBe('500000')
+    })
+
+    it('rejects strings that are not decimal XRP amounts', () => {
+      for (const value of ['', '.', '-', '1.5.2', '1e3', 'abc', '--1']) {
+        expect(() => toDrops(value)).toThrow(/INVALID_AMOUNT/)
+      }
+    })
   })
 
   describe('tecResult mapping', () => {
