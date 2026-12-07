@@ -92,6 +92,10 @@ export const charge = Method.from({
 /**
  * Convert XRP to drops.
  *
+ * Throws `INVALID_AMOUNT` for a value that is not a plain decimal or is
+ * finer than one drop (0.000001 XRP). Zeros after the sixth decimal place
+ * are accepted, so `'1.0000000'` is 1 XRP.
+ *
  * @example
  * ```ts
  * toDrops('1')     // '1000000'
@@ -99,12 +103,16 @@ export const charge = Method.from({
  * ```
  */
 export function toDrops(xrp: string): string {
-  if (xrp.startsWith('-')) {
-    return `-${toDrops(xrp.slice(1))}`
+  const match = /^(-?)(\d*)(?:\.(\d*))?$/.exec(xrp)
+  const [, sign = '', whole = '', digits = ''] = match ?? []
+  const frac = digits.replace(/0+$/, '')
+  if (!match || (whole === '' && digits === '') || frac.length > 6) {
+    throw new Error(
+      `[INVALID_AMOUNT] Expected an XRP amount no finer than one drop (0.000001 XRP), got "${xrp}".`,
+    )
   }
-  const [whole = '0', frac = ''] = xrp.split('.')
-  const paddedFrac = frac.padEnd(6, '0').slice(0, 6)
-  return (BigInt(whole) * 1_000_000n + BigInt(paddedFrac)).toString()
+  const drops = BigInt(whole || '0') * 1_000_000n + BigInt(frac.padEnd(6, '0'))
+  return `${sign}${drops}`
 }
 
 /**
