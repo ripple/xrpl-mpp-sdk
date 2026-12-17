@@ -91,5 +91,35 @@ describe('Input Validation', () => {
       })
       expect(parsed.amount).toBe('1000000')
     })
+
+    it('destinationTag and sourceTag outside UInt32 -- schema rejects', async () => {
+      const { charge } = await import('../../sdk/src/Methods.js')
+      for (const tag of [-1, 1.5, 4_294_967_296]) {
+        for (const key of ['destinationTag', 'sourceTag']) {
+          expect(() =>
+            charge.schema.request.parse({
+              amount: '1000000',
+              currency: 'XRP',
+              recipient: 'rf5kMNrUqgLzJT8YUzxM1pptc5r3Lfx1J9',
+              methodDetails: { [key]: tag },
+            }),
+          ).toThrow()
+        }
+      }
+    })
+
+    it('destinationTag and sourceTag at UInt32 bounds -- schema accepts', async () => {
+      const { charge } = await import('../../sdk/src/Methods.js')
+      for (const tag of [0, 4_294_967_295]) {
+        const parsed = charge.schema.request.parse({
+          amount: '1000000',
+          currency: 'XRP',
+          recipient: 'rf5kMNrUqgLzJT8YUzxM1pptc5r3Lfx1J9',
+          methodDetails: { destinationTag: tag, sourceTag: tag },
+        })
+        expect(parsed.methodDetails?.destinationTag).toBe(tag)
+        expect(parsed.methodDetails?.sourceTag).toBe(tag)
+      }
+    })
   })
 })
