@@ -62,13 +62,13 @@ export const charge = Method.from({
            * Payment. Used by hosted wallets / exchanges to route the
            * incoming credit. When set, the server enforces it on verify.
            */
-          destinationTag: z.optional(z.number()),
+          destinationTag: z.optional(z.uint32()),
           /**
            * Optional XRPL SourceTag the server expects -- mirrors
            * destinationTag but on the sender side (rare, but supported for
            * symmetry).
            */
-          sourceTag: z.optional(z.number()),
+          sourceTag: z.optional(z.uint32()),
           /**
            * Optional UTF-8 memos to embed in the Payment. Servers can use
            * these for off-chain reconciliation. Each memo is encoded into
